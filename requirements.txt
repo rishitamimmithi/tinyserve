@@ -1,0 +1,12 @@
+torch
+transformers
+safetensors
+numpy
+fastapi
+uvicorn
+pydantic
+httpx
+pytest
+pandas
+matplotlib
+psutil

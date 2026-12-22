@@ -1,0 +1,12 @@
+{
+  "cpu": "12th Gen Intel(R) Core(TM) i5-1235U",
+  "logical_cores": 12,
+  "physical_cores": 6,
+  "ram_gb": 7.6,
+  "gpu_available": false,
+  "os": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "python": "3.11.18",
+  "torch": "2.16.0+cpu",
+  "transformers": "5.27.1",
+  "torch_threads_default": 6
+}
