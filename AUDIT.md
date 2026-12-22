@@ -44,3 +44,19 @@
 | 10 | `skip_decode_mask` assumes no padding | future risk | comment added; Phase 3 must handle it |
 | 11 | `cached_positions` is bundled with `reuse_step_tensors` in E2f | nit | documented in RESULTS_LOG |
 | 12 | warm-up was only 2 requests per candidate | nit | now a full untimed pass per candidate |
+
+## Phase 3 audit (2026-12-22)
+| Requirement (project brief) | Status | Evidence |
+|---|---|---|
+| Padding, attention masks, batch of requests together | done | `tinyserve/model/gpt2.py` (`pad`, `padded_causal_mask`), `tinyserve/engine/batch.py` |
+| Batched outputs equal single-request outputs (greedy) | done | `tests/test_batch.py` (golden batch, random mixed-length batches, order invariance), `tests/test_packed.py`; every benchmark candidate checked request by request in `bench/lockstep.py` |
+| Benchmark vs Phase 2 | done | `phase3_main_*_summary.json`, RESULTS_LOG Phase 3 main table (4 arrival patterns, same requests) |
+| Section 14C experiments | done | E3a-E3f in RESULTS_LOG; losing results kept |
+| Section 15A performance plan before coding | done | PROGRESS.md "Phase 3 performance plan" (its B=2 prediction was wrong; the profile explained why) |
+| Section 15B profile, top ops recorded | done | `phase3_profile_decode.json` (before), `phase3_profile_decode_packed.json` (after) |
+| Section 15C hot-path review | done | PROGRESS.md table |
+| Section 15D each optimisation as an experiment | done | packing kept; ragged prefill, sjf, fcfs-similar, extra threads rejected |
+| Section 15E end-of-phase review, >= 2 ideas | done | (1) compaction, tested twice (not resolvable, off); (2) decode masks sliced from a per-batch table (E3e-3, not resolvable, off) |
+| RESEARCH.md | partial | Orca: abstract only; HF tutorial padding section read |
+| Independent review | not required this phase (Phases 2, 5, 8) | — |
+| Weak tests flagged | note | the harness and scheduler tests use fake engines; all golden-equivalence tests use real models. No test of very long batched contexts (> 600 tokens) |

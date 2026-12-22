@@ -24,6 +24,8 @@ class FastPath:
     # code with padded sequences (Phase 3+) must pass its own mask and not rely on this.
     skip_decode_mask: bool = True
     cached_positions: bool = False  # slice a precomputed position-id table instead of torch.arange per step
+    # use MKL-packed weights (tinyserve/model/packed.py) when a matmul's row count has a packed copy
+    mkl_packed: bool = True
 
 
 FAST = FastPath()
@@ -62,6 +64,20 @@ def gelu_new(x: torch.Tensor) -> torch.Tensor:
     return 0.5 * x * (1.0 + torch.tanh(math.sqrt(2.0 / math.pi) * (x + 0.044715 * x**3)))
 
 
+def matmul_rows(x2: torch.Tensor, w_out_in: torch.Tensor, bias: torch.Tensor | None, packed: dict) -> torch.Tensor | None:
+    """x2 (M, in) @ w.T (+ bias) through an MKL-packed weight if one exists for exactly M rows, else None.
+
+    Packed copies are only valid for the row count they were packed for (that is how PyTorch's own compiler
+    uses them), so any other M returns None and the caller takes the normal path.
+    """
+    if not (FAST.mkl_packed and packed):
+        return None
+    p = packed.get(x2.shape[0])
+    if p is None:
+        return None
+    return torch.ops.mkl._mkl_linear(x2.contiguous(), p, w_out_in, bias, x2.shape[0])
+
+
 class Linear(nn.Module):
     """y = x @ W + b. HF's GPT-2 stores W as (in, out), so we keep that layout."""
 
@@ -69,9 +85,14 @@ class Linear(nn.Module):
         super().__init__()
         self.weight = nn.Parameter(torch.empty(n_in, n_out))
         self.bias = nn.Parameter(torch.zeros(n_out))
+        self.packed: dict[int, torch.Tensor] = {}  # rows M -> packed weight, filled by packed.pack_weights
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return torch.addmm(self.bias, x.reshape(-1, x.shape[-1]), self.weight).view(*x.shape[:-1], -1)
+        x2 = x.reshape(-1, x.shape[-1])
+        y = matmul_rows(x2, self.weight.T, self.bias, self.packed)
+        if y is None:
+            y = torch.addmm(self.bias, x2, self.weight)
+        return y.view(*x.shape[:-1], -1)
 
 
 class Attention(nn.Module):
@@ -81,7 +102,9 @@ class Attention(nn.Module):
         self.c_attn = Linear(cfg.n_embd, 3 * cfg.n_embd)
         self.c_proj = Linear(cfg.n_embd, cfg.n_embd)
 
-    def forward(self, x: torch.Tensor, cache=None, layer: int = 0) -> torch.Tensor:
+    def forward(self, x: torch.Tensor, cache=None, layer: int = 0, mask: torch.Tensor | None = None) -> torch.Tensor:
+        """mask: optional (batch, 1, t, total) bool, True = may attend. Given for padded batches;
+        without it the plain causal mask is used (no padding)."""
         b, t, d = x.shape
         q, k, v = self.c_attn(x).split(d, dim=-1)
         # (b, t, d) -> (b, heads, t, head_dim)
@@ -89,7 +112,9 @@ class Attention(nn.Module):
         if cache is not None:
             k, v = cache.update(layer, k, v)  # k, v now cover past + current tokens
         total = k.shape[2]
-        if FAST.skip_decode_mask and t == 1:
+        if mask is not None:
+            causal = mask  # padded batch: causal AND not-a-padding-key, built once per forward pass
+        elif FAST.skip_decode_mask and t == 1:
             causal = None  # one query at the newest position sees all keys
         else:
             # Query i sits at absolute position (total - t + i) and may see keys 0..that position.
@@ -123,9 +148,25 @@ class Block(nn.Module):
         self.ln_2 = LayerNorm(cfg.n_embd, cfg.eps)
         self.mlp = MLP(cfg)
 
-    def forward(self, x: torch.Tensor, cache=None, layer: int = 0) -> torch.Tensor:
-        x = x + self.attn(self.ln_1(x), cache, layer)  # pre-norm residual
+    def forward(self, x: torch.Tensor, cache=None, layer: int = 0, mask: torch.Tensor | None = None) -> torch.Tensor:
+        x = x + self.attn(self.ln_1(x), cache, layer, mask)  # pre-norm residual
         return x + self.mlp(self.ln_2(x))
+
+
+def padded_causal_mask(pad: torch.Tensor, start: int, t: int) -> torch.Tensor:
+    """Mask for a left-padded batch: (batch, 1, t, start + t) bool, True = may attend.
+
+    Row b has pad[b] padding slots at the front. Query i (absolute position start + i) may see key j if
+    j <= start + i (causal) and j is not padding. A query that is itself padding would then see nothing, and a
+    fully masked softmax row gives NaN, which would leak into real rows through 0 * NaN in the value product,
+    so every query may always see itself. Padding rows produce finite junk that no real query ever reads.
+    """
+    total = start + t
+    q = torch.arange(start, total).view(t, 1)
+    k = torch.arange(total).view(1, total)
+    causal = k <= q  # (t, total)
+    real_key = k.unsqueeze(0) >= pad.view(-1, 1, 1)  # (batch, 1, total)
+    return (causal & (real_key | (k == q))).unsqueeze(1)
 
 
 class GPT2(nn.Module):
@@ -138,30 +179,45 @@ class GPT2(nn.Module):
         self.ln_f = LayerNorm(cfg.n_embd, cfg.eps)
         self.head = None  # None = tied to wte (normal); the int8 variant installs a quantised copy
         self._positions = torch.arange(cfg.n_positions)
+        self.head_packed: dict[int, torch.Tensor] = {}  # rows M -> packed copy of wte for the output head
 
-    def forward(self, ids: torch.Tensor, cache=None, last_only: bool = False) -> torch.Tensor:
+    def forward(self, ids: torch.Tensor, cache=None, last_only: bool = False,
+                pad: torch.Tensor | None = None, mask: torch.Tensor | None = None) -> torch.Tensor:
         """ids: (batch, seq) int64 -> logits (batch, seq, vocab), or (batch, 1, vocab) if last_only.
 
         With a cache, ids are only the NEW tokens; earlier ones are already stored in it.
         last_only skips the 50k-wide output projection for positions we do not sample from.
+        pad: (batch,) number of LEFT padding slots per row (None = no padding). Real tokens of row b then get
+        positions 0, 1, ... exactly as if the request ran alone, and padding keys are masked out.
+        mask: optional precomputed (batch, 1, t, total) attention mask for a padded batch (overrides the one built
+        from pad; the caller is responsible for it being right).
         """
+        t = ids.shape[1]
         start = cache.length if cache is not None else 0
-        if start + ids.shape[1] > self.cfg.n_positions:
-            raise ValueError(f"sequence of {start + ids.shape[1]} tokens exceeds GPT-2's {self.cfg.n_positions} positions")
-        if FAST.cached_positions:
-            pos = self._positions[start:start + ids.shape[1]]
+        if start + t > self.cfg.n_positions:
+            raise ValueError(f"sequence of {start + t} tokens exceeds GPT-2's {self.cfg.n_positions} positions")
+        mask = None
+        if pad is not None:
+            pos = (torch.arange(start, start + t).view(1, t) - pad.view(-1, 1)).clamp_(min=0)  # (batch, t)
+            if mask is None:
+                mask = padded_causal_mask(pad, start, t)
+        elif FAST.cached_positions:
+            pos = self._positions[start:start + t]
         else:
-            pos = torch.arange(start, start + ids.shape[1], device=ids.device)
+            pos = torch.arange(start, start + t, device=ids.device)
         x = self.wte(ids) + self.wpe(pos)
         for i, block in enumerate(self.h):
-            x = block(x, cache, i)
+            x = block(x, cache, i, mask)
         if cache is not None:
-            cache.advance(ids.shape[1])
+            cache.advance(t)
         if last_only:
             x = x[:, -1:]
         x = self.ln_f(x)
         if self.head is not None:
             return self.head(x)
+        y = matmul_rows(x.reshape(-1, x.shape[-1]), self.wte.weight, None, self.head_packed)
+        if y is not None:
+            return y.view(*x.shape[:-1], -1)
         return x @ self.wte.weight.T  # output head is tied to the token embedding
 
 

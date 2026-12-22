@@ -31,3 +31,15 @@ def save(w: dict, path: str | Path) -> None:
 
 def load(path: str | Path) -> dict:
     return json.loads(Path(path).read_text())
+
+
+def with_rate(w: dict, rate: float | None, seed: int) -> dict:
+    """The same requests (same prompts and lengths) with new arrival times: Poisson at `rate` req/s, or all at
+    t=0 if rate is None. Lets different arrival rates be compared on identical work."""
+    rng = random.Random(seed)
+    t, reqs = 0.0, []
+    for r in w["requests"]:
+        if rate:
+            t += rng.expovariate(rate)
+        reqs.append({**r, "arrival": round(t, 6)})
+    return {**w, "rate": rate, "arrival_seed": seed, "requests": reqs}

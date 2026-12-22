@@ -38,3 +38,19 @@ Improvement ideas (Phase 1): none that change goals. Possible small one: skip th
 
 Improvement ideas (Phase 2): (1) interleaved per-request A/B testing to beat this laptop's 2-5x speed drift
 (implemented: `bench/abtest.py`); (2) int8 dynamic quantisation as an opt-in, accuracy-checked variant (measured, see RESULTS_LOG).
+
+## Phase 3 — Static batching
+**Orca: A Distributed Serving System for Transformer-Based Generative Models** (Yu et al., OSDI 2022) — https://www.usenix.org/conference/osdi22/presentation/yu — *abstract only (fetched 2026-12-22)*
+- Key idea: request-level batching cannot change the batch while it runs: requests that finish early cannot return
+  and new requests wait for the whole batch; Orca proposes iteration-level scheduling (Phase 4) and selective batching.
+- Here: our static batching is this request-level baseline. We measure it with both delivery semantics (stream vs
+  return-at-batch-end) and count the wasted row-steps, which is what Phase 4 should recover.
+
+**Hugging Face Transformers, "Generation with LLMs" tutorial** — https://huggingface.co/docs/transformers/llm_tutorial — *read the padding section (fetched 2026-12-22)*
+- Key idea: for decoder-only models, pad batched inputs on the left, because the model is not trained to continue
+  generation from padding tokens.
+- Here: we left-pad so every row's next token comes from the last column and all rows share one cache write index;
+  padded key slots are masked, and real tokens get positions 0..p-1 as if they were alone.
+
+Improvement ideas (Phase 3): (1) ragged prefill (prefill each prompt unpadded into its batch row) to remove the padded
+prefill rows; (2) a progress-balanced lockstep harness so batch engines can be A/B tested on this noisy laptop.

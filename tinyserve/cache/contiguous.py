@@ -35,3 +35,36 @@ class ContiguousKVCache:
     @property
     def nbytes(self) -> int:
         return self.buf.numel() * self.buf.element_size()
+
+    def keep_rows(self, rows: torch.Tensor) -> None:
+        """Keep only these batch rows (in this order). Copies the buffer once."""
+        self.buf = self.buf.index_select(2, rows)
+
+    def row_view(self, row: int, offset: int) -> "RowView":
+        """A cache-like view onto one row, starting at slot `offset` (used for ragged prefill)."""
+        return RowView(self, row, offset)
+
+
+class RowView:
+    """Lets ONE request prefill, unpadded, straight into its row of a batched cache.
+
+    With left padding, row `row` has `offset` padding slots, so its real tokens live in slots offset.. onwards.
+    The model sees an ordinary batch-1 cache whose length starts at 0, so positions are 0..p-1 and attention
+    reads only this row's real keys: no padding enters the computation at all.
+    """
+
+    def __init__(self, cache: ContiguousKVCache, row: int, offset: int):
+        self.cache, self.row, self.offset, self.length = cache, row, offset, 0
+
+    def update(self, layer: int, k: torch.Tensor, v: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        s = self.offset + self.length
+        e = s + k.shape[2]
+        if e > self.cache.max_len:
+            raise ValueError(f"cache overflow: need {e} slots, have {self.cache.max_len}")
+        buf, r = self.cache.buf, slice(self.row, self.row + 1)
+        buf[layer, 0, r, :, s:e] = k
+        buf[layer, 1, r, :, s:e] = v
+        return buf[layer, 0, r, :, self.offset:e], buf[layer, 1, r, :, self.offset:e]
+
+    def advance(self, t: int) -> None:
+        self.length += t

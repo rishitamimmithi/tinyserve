@@ -1,0 +1,206 @@
+[
+ {
+  "batch": 1,
+  "steps": 20,
+  "op_self_time_s": 0.859018599999996,
+  "ms_per_step": 42.95092999999979,
+  "top10": [
+   {
+    "op": "aten::mm",
+    "shapes": "[[1, 768], [768, 50257]]",
+    "self_cpu_ms_per_step": 9.209546149999998,
+    "calls_per_step": 1.0
+   },
+   {
+    "op": "aten::addmm",
+    "shapes": "[[768], [1, 3072], [3072, 768], [], []]",
+    "self_cpu_ms_per_step": 8.130006400000081,
+    "calls_per_step": 12.0
+   },
+   {
+    "op": "aten::addmm",
+    "shapes": "[[3072], [1, 768], [768, 3072], [], []]",
+    "self_cpu_ms_per_step": 7.869180849999999,
+    "calls_per_step": 12.0
+   },
+   {
+    "op": "aten::addmm",
+    "shapes": "[[2304], [1, 768], [768, 2304], [], []]",
+    "self_cpu_ms_per_step": 6.204852150000097,
+    "calls_per_step": 12.0
+   },
+   {
+    "op": "aten::addmm",
+    "shapes": "[[768], [1, 768], [768, 768], [], []]",
+    "self_cpu_ms_per_step": 2.3603109000000084,
+    "calls_per_step": 12.0
+   },
+   {
+    "op": "aten::gelu",
+    "shapes": "[[1, 1, 3072], []]",
+    "self_cpu_ms_per_step": 0.935600749999975,
+    "calls_per_step": 12.0
+   },
+   {
+    "op": "aten::native_layer_norm",
+    "shapes": "[[1, 1, 768], [], [768], [768], []]",
+    "self_cpu_ms_per_step": 0.6139655500000101,
+    "calls_per_step": 25.0
+   },
+   {
+    "op": "aten::add",
+    "shapes": "[[1, 1, 768], [1, 1, 768], []]",
+    "self_cpu_ms_per_step": 0.43769384999999916,
+    "calls_per_step": 24.0
+   },
+   {
+    "op": "aten::empty",
+    "shapes": "[[], [], [], [], [], []]",
+    "self_cpu_ms_per_step": 0.38329354999998433,
+    "calls_per_step": 114.0
+   },
+   {
+    "op": "aten::select",
+    "shapes": "[[12, 2, 1, 12, 71, 64], [], []]",
+    "self_cpu_ms_per_step": 0.36832579999993303,
+    "calls_per_step": 48.0
+   }
+  ]
+ },
+ {
+  "batch": 2,
+  "steps": 20,
+  "op_self_time_s": 1.6795592790000016,
+  "ms_per_step": 83.97796395000009,
+  "top10": [
+   {
+    "op": "aten::mm",
+    "shapes": "[[2, 768], [768, 50257]]",
+    "self_cpu_ms_per_step": 21.412481,
+    "calls_per_step": 1.0
+   },
+   {
+    "op": "aten::addmm",
+    "shapes": "[[768], [2, 3072], [3072, 768], [], []]",
+    "self_cpu_ms_per_step": 16.44346659999991,
+    "calls_per_step": 12.0
+   },
+   {
+    "op": "aten::addmm",
+    "shapes": "[[3072], [2, 768], [768, 3072], [], []]",
+    "self_cpu_ms_per_step": 15.604247500000017,
+    "calls_per_step": 12.0
+   },
+   {
+    "op": "aten::addmm",
+    "shapes": "[[2304], [2, 768], [768, 2304], [], []]",
+    "self_cpu_ms_per_step": 13.213172200000205,
+    "calls_per_step": 12.0
+   },
+   {
+    "op": "aten::addmm",
+    "shapes": "[[768], [2, 768], [768, 768], [], []]",
+    "self_cpu_ms_per_step": 5.126143000000005,
+    "calls_per_step": 12.0
+   },
+   {
+    "op": "aten::native_layer_norm",
+    "shapes": "[[2, 1, 768], [], [768], [768], []]",
+    "self_cpu_ms_per_step": 1.3681859000001944,
+    "calls_per_step": 25.0
+   },
+   {
+    "op": "aten::gelu",
+    "shapes": "[[2, 1, 3072], []]",
+    "self_cpu_ms_per_step": 1.1969829499998972,
+    "calls_per_step": 12.0
+   },
+   {
+    "op": "aten::add",
+    "shapes": "[[2, 1, 768], [2, 1, 768], []]",
+    "self_cpu_ms_per_step": 0.6355580999999846,
+    "calls_per_step": 24.0
+   },
+   {
+    "op": "aten::_scaled_dot_product_flash_attention_for_cpu",
+    "shapes": "[[2, 12, 1, 64], [2, 12, 63, 64], [2, 12, 63, 64], [], [], [], []]",
+    "self_cpu_ms_per_step": 0.5211470499999705,
+    "calls_per_step": 0.6
+   },
+   {
+    "op": "aten::empty",
+    "shapes": "[[], [], [], [], [], []]",
+    "self_cpu_ms_per_step": 0.3610864999997492,
+    "calls_per_step": 115.0
+   }
+  ]
+ },
+ {
+  "batch": 8,
+  "steps": 20,
+  "op_self_time_s": 1.7526441079999848,
+  "ms_per_step": 87.63220539999925,
+  "top10": [
+   {
+    "op": "aten::mm",
+    "shapes": "[[8, 768], [768, 50257]]",
+    "self_cpu_ms_per_step": 23.55746014999997,
+    "calls_per_step": 1.0
+   },
+   {
+    "op": "aten::addmm",
+    "shapes": "[[3072], [8, 768], [768, 3072], [], []]",
+    "self_cpu_ms_per_step": 17.47549654999994,
+    "calls_per_step": 12.0
+   },
+   {
+    "op": "aten::addmm",
+    "shapes": "[[768], [8, 3072], [3072, 768], [], []]",
+    "self_cpu_ms_per_step": 17.063221400000142,
+    "calls_per_step": 12.0
+   },
+   {
+    "op": "aten::addmm",
+    "shapes": "[[2304], [8, 768], [768, 2304], [], []]",
+    "self_cpu_ms_per_step": 13.262628999999915,
+    "calls_per_step": 12.0
+   },
+   {
+    "op": "aten::addmm",
+    "shapes": "[[768], [8, 768], [768, 768], [], []]",
+    "self_cpu_ms_per_step": 4.565723749999979,
+    "calls_per_step": 12.0
+   },
+   {
+    "op": "aten::gelu",
+    "shapes": "[[8, 1, 3072], []]",
+    "self_cpu_ms_per_step": 1.9940386500000689,
+    "calls_per_step": 12.0
+   },
+   {
+    "op": "aten::native_layer_norm",
+    "shapes": "[[8, 1, 768], [], [768], [768], []]",
+    "self_cpu_ms_per_step": 0.6669431500001078,
+    "calls_per_step": 25.0
+   },
+   {
+    "op": "aten::add",
+    "shapes": "[[8, 1, 768], [8, 1, 768], []]",
+    "self_cpu_ms_per_step": 0.5107001499999435,
+    "calls_per_step": 24.0
+   },
+   {
+    "op": "aten::copy_",
+    "shapes": "[[8, 12, 1, 64], [8, 12, 1, 64], []]",
+    "self_cpu_ms_per_step": 0.34018229999997074,
+    "calls_per_step": 24.0
+   },
+   {
+    "op": "aten::empty",
+    "shapes": "[[], [], [], [], [], []]",
+    "self_cpu_ms_per_step": 0.2910061999996723,
+    "calls_per_step": 115.0
+   }
+  ]
+ }
+]

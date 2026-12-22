@@ -55,3 +55,34 @@
 6. *Why is TTFT at 0.5 req/s so different from all-at-once?* All-at-once, the later requests wait in a queue behind earlier ones, and that waiting counts in TTFT. At 0.5 req/s the cached server finishes each request (~0.8 s) before the next one arrives, so TTFT is mostly just the prefill time (0.13-0.46 s depending on the run).
 
 **Practice exercise.** In `bench/exp_phase2.py`, add a candidate with 3 threads to the `threads` experiment, run it, and read `faster on` and `q1` in the summary. Compare it with the A/A row: is 3 better than 2, or is the difference inside the noise? (The first thread run without an A/A row said 2 threads was 16% faster; the re-run with one showed a tie. Why does that matter?)
+
+## Phase 3 — Static batching
+
+**What was built (file by file)**
+- `tinyserve/model/gpt2.py`: `forward(..., pad=...)` takes the number of left-padding slots per row. Real tokens get positions 0, 1, ... as if alone. `padded_causal_mask` hides padding keys and lets every query see at least itself (so no softmax row is all minus-infinity). `matmul_rows` uses an MKL-packed weight when one exists for exactly this number of rows.
+- `tinyserve/model/packed.py`: packs every weight once for chosen row counts (2, 4, 8, 16, 32).
+- `tinyserve/cache/contiguous.py`: `RowView` (one request prefills straight into its row of a batched cache) and `keep_rows` (shrink the batch).
+- `tinyserve/engine/batch.py`: `generate_batch`, the static batch: prefill all prompts together, then decode one token per row per step until the longest request is done. It records KV slots reserved vs used and row-steps computed vs kept.
+- `bench/sim.py`: the server as a generator that yields after every batch, with a virtual clock; batch formation policies fcfs / sjf / fcfs-similar; metrics with "stream" and "batch-return" delivery.
+- `bench/lockstep.py`: runs several candidate servers interleaved batch by batch so they share the laptop's drift; checks every request's output against the baseline.
+- `bench/exp_phase3.py`, `bench/profile_phase3.py`, `bench/matmul_paths.py`, `bench/report_phase3.py`: experiments, profiles, matmul micro-benchmark and table generation.
+
+**Data flow.** Workload -> `static_server`: when free, take up to 32 waiting requests -> `generate_batch`: left-pad prompts, one padded prefill pass (fills the batch cache, gives each row's first token) -> decode loop: feed the B last tokens as one (B, 1) batch through the model (packed matmuls), argmax per row -> stamps per row -> virtual clock -> metrics -> lockstep summary -> RESULTS_LOG tables.
+
+**Functions to read first:** `padded_causal_mask` (why padding queries must see themselves), `_generate_batch` (padding, the decode loop, the waste counters), `bench.lockstep.lockstep` (how to compare batch engines fairly on a noisy machine).
+
+**Key concept 1: batching works because decode is memory-bound.** Making one token reads all ~500 MB of weights. Making 32 tokens in one pass still reads them once. It's like a bus: the trip costs about the same with 1 passenger or 32. Our decode step went from ~34 ms for 1 token to ~190 ms for 32 tokens (`phase3_stepmodel.json`), so per-token cost fell from 34 ms to ~6 ms.
+
+**Key concept 2: the hidden penalty and the fix.** With 2 rows instead of 1, every matmul got ~2x slower (`phase3_profile_decode.json`). For 1 row, MKL uses a matrix-vector routine. For 2+ rows it uses the general routine, which first re-arranges (packs) the whole weight into a cache-friendly layout, on every call. Packing each weight once and reusing it removed most of that (+29-41% at batch 2-8). It's like re-sorting the whole pantry before every meal instead of keeping it sorted.
+
+**Key concept 3: what static batching wastes.** The batch is fixed until its longest request finishes: about 25% of decode row-steps compute tokens nobody needs, 25-35% of the reserved KV slots are never used, and a request that arrives one millisecond after a batch starts waits for the whole batch. Orca's iteration-level scheduling (Phase 4) attacks exactly these.
+
+**Interview questions (with model answers)**
+1. *Why left padding for a decoder-only model?* So every row ends in the same column: the next token is always read from the last position, all rows share one cache write index, and new tokens are appended in lockstep. Padding keys are masked, and real tokens keep positions 0..p-1, so results equal the unpadded run.
+2. *Why can a fully masked attention row break other rows?* Softmax over all minus-infinity gives NaN. In the value product a masked weight is 0, but 0 x NaN = NaN, so the NaN from a padding position spreads into later real rows. We let every query see itself, so padding rows stay finite junk that nothing reads.
+3. *Batching raised throughput 3.4x. Why did p95 latency also fall?* Because the one-at-a-time server built a long queue: with all 48 requests waiting, the last one waited for 47 others. Batching serves them 32 at a time, so queueing time falls more than the per-request slow-down from sharing a batch.
+4. *Why didn't batching help at 1 request per second?* Throughput can't exceed the arrival rate, and both servers kept up (mean batch 1.3). Only latency improved a bit.
+5. *What is MKL weight packing and what does it cost?* MKL's general matmul first copies the weight into an internal blocked layout. Packing once ahead of time skips that per call. The cost is memory: +0.5-0.6 GB per packed row count here, and each copy is only valid for one row count.
+6. *Why was ragged prefill slower even though it computes less?* Each prompt then runs as its own small matmul, which re-packs the weights 32 times and loses the batching of the weight reads. Computing the padding was cheaper than that.
+
+**Practice exercise.** In `bench/exp_phase3.py`, run the `policy` experiment on a workload with a much wider spread of output lengths (`out_len=(4, 64)`). Does SJF or fcfs-similar beat FCFS now? Look at "wasted row-steps" and p99 latency, and explain the trade-off.

@@ -55,3 +55,12 @@ def test_interleaved_ab_pairs_and_flags_changed_outputs():
         interleaved({"slow": slow, "wrong": wrong}, w, rounds=5, baseline="slow")
     ok = interleaved({"slow": slow, "wrong": wrong}, w, rounds=5, baseline="slow", exact={"wrong": False})["summary"]
     assert ok[1]["outputs_match_baseline"] is False
+
+
+def test_with_rate_keeps_requests_changes_arrivals():
+    from bench.workload import with_rate
+    w = make_workload(20, None, seed=3)
+    p = with_rate(w, 2.0, seed=1)
+    strip = lambda ws: [{k: v for k, v in r.items() if k != "arrival"} for r in ws["requests"]]
+    assert strip(p) == strip(w) and p["requests"][-1]["arrival"] > 0
+    assert with_rate(w, 2.0, seed=1) == p

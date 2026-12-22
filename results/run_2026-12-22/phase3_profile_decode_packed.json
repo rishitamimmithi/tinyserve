@@ -1,0 +1,274 @@
+[
+ {
+  "batch": 1,
+  "steps": 20,
+  "op_self_time_s": 1.489973100999999,
+  "ms_per_step": 74.49865504999994,
+  "top10": [
+   {
+    "op": "aten::mm",
+    "shapes": "[[1, 768], [768, 50257]]",
+    "self_cpu_ms_per_step": 17.565377200000018,
+    "calls_per_step": 1.0
+   },
+   {
+    "op": "aten::addmm",
+    "shapes": "[[768], [1, 3072], [3072, 768], [], []]",
+    "self_cpu_ms_per_step": 16.904905899999722,
+    "calls_per_step": 12.0
+   },
+   {
+    "op": "aten::addmm",
+    "shapes": "[[3072], [1, 768], [768, 3072], [], []]",
+    "self_cpu_ms_per_step": 16.788348050000025,
+    "calls_per_step": 12.0
+   },
+   {
+    "op": "aten::addmm",
+    "shapes": "[[2304], [1, 768], [768, 2304], [], []]",
+    "self_cpu_ms_per_step": 9.714080849999922,
+    "calls_per_step": 12.0
+   },
+   {
+    "op": "aten::addmm",
+    "shapes": "[[768], [1, 768], [768, 768], [], []]",
+    "self_cpu_ms_per_step": 4.654477049999889,
+    "calls_per_step": 12.0
+   },
+   {
+    "op": "aten::gelu",
+    "shapes": "[[1, 1, 3072], []]",
+    "self_cpu_ms_per_step": 1.188466050000009,
+    "calls_per_step": 12.0
+   },
+   {
+    "op": "aten::native_layer_norm",
+    "shapes": "[[1, 1, 768], [], [768], [768], []]",
+    "self_cpu_ms_per_step": 0.4808181999998336,
+    "calls_per_step": 25.0
+   },
+   {
+    "op": "aten::select",
+    "shapes": "[[12, 2, 1, 12, 71, 64], [], []]",
+    "self_cpu_ms_per_step": 0.3510954499997335,
+    "calls_per_step": 48.0
+   },
+   {
+    "op": "aten::copy_",
+    "shapes": "[[1, 3072], [1, 3072], []]",
+    "self_cpu_ms_per_step": 0.3348101500000237,
+    "calls_per_step": 12.0
+   },
+   {
+    "op": "aten::add",
+    "shapes": "[[1, 1, 768], [1, 1, 768], []]",
+    "self_cpu_ms_per_step": 0.32962874999997877,
+    "calls_per_step": 24.0
+   }
+  ]
+ },
+ {
+  "batch": 2,
+  "steps": 20,
+  "op_self_time_s": 0.515684257999999,
+  "ms_per_step": 25.784212899999947,
+  "top10": [
+   {
+    "op": "mkl::_mkl_linear",
+    "shapes": "[[2, 768], [60113121, 1], [50257, 768], [], []]",
+    "self_cpu_ms_per_step": 6.386252300000008,
+    "calls_per_step": 1.0
+   },
+   {
+    "op": "mkl::_mkl_linear",
+    "shapes": "[[2, 3072], [5259489, 1], [768, 3072], [768], []]",
+    "self_cpu_ms_per_step": 5.018738250000014,
+    "calls_per_step": 12.0
+   },
+   {
+    "op": "mkl::_mkl_linear",
+    "shapes": "[[2, 768], [5259489, 1], [3072, 768], [3072], []]",
+    "self_cpu_ms_per_step": 4.895743700000035,
+    "calls_per_step": 12.0
+   },
+   {
+    "op": "mkl::_mkl_linear",
+    "shapes": "[[2, 768], [4669665, 1], [2304, 768], [2304], []]",
+    "self_cpu_ms_per_step": 3.7410516500000113,
+    "calls_per_step": 12.0
+   },
+   {
+    "op": "mkl::_mkl_linear",
+    "shapes": "[[2, 768], [2900193, 1], [768, 768], [768], []]",
+    "self_cpu_ms_per_step": 1.3505903499999974,
+    "calls_per_step": 12.0
+   },
+   {
+    "op": "aten::gelu",
+    "shapes": "[[2, 1, 3072], []]",
+    "self_cpu_ms_per_step": 0.5897894999999822,
+    "calls_per_step": 12.0
+   },
+   {
+    "op": "aten::native_layer_norm",
+    "shapes": "[[2, 1, 768], [], [768], [768], []]",
+    "self_cpu_ms_per_step": 0.3269375999999621,
+    "calls_per_step": 25.0
+   },
+   {
+    "op": "aten::empty",
+    "shapes": "[[], [], [], [], [], []]",
+    "self_cpu_ms_per_step": 0.2773293499999869,
+    "calls_per_step": 164.0
+   },
+   {
+    "op": "aten::add",
+    "shapes": "[[2, 1, 768], [2, 1, 768], []]",
+    "self_cpu_ms_per_step": 0.2014831999999939,
+    "calls_per_step": 24.0
+   },
+   {
+    "op": "aten::select",
+    "shapes": "[[12, 2, 2, 12, 71, 64], [], []]",
+    "self_cpu_ms_per_step": 0.15684124999992485,
+    "calls_per_step": 48.0
+   }
+  ]
+ },
+ {
+  "batch": 8,
+  "steps": 20,
+  "op_self_time_s": 0.8831768010000035,
+  "ms_per_step": 44.15884005000017,
+  "top10": [
+   {
+    "op": "mkl::_mkl_linear",
+    "shapes": "[[8, 768], [60113121, 1], [50257, 768], [], []]",
+    "self_cpu_ms_per_step": 10.61292605000001,
+    "calls_per_step": 1.0
+   },
+   {
+    "op": "mkl::_mkl_linear",
+    "shapes": "[[8, 768], [5259489, 1], [3072, 768], [3072], []]",
+    "self_cpu_ms_per_step": 8.18948155000005,
+    "calls_per_step": 12.0
+   },
+   {
+    "op": "mkl::_mkl_linear",
+    "shapes": "[[8, 3072], [5259489, 1], [768, 3072], [768], []]",
+    "self_cpu_ms_per_step": 8.147506700000012,
+    "calls_per_step": 12.0
+   },
+   {
+    "op": "mkl::_mkl_linear",
+    "shapes": "[[8, 768], [4669665, 1], [2304, 768], [2304], []]",
+    "self_cpu_ms_per_step": 6.339691349999952,
+    "calls_per_step": 12.0
+   },
+   {
+    "op": "mkl::_mkl_linear",
+    "shapes": "[[8, 768], [2900193, 1], [768, 768], [768], []]",
+    "self_cpu_ms_per_step": 2.3908881499999497,
+    "calls_per_step": 12.0
+   },
+   {
+    "op": "aten::gelu",
+    "shapes": "[[8, 1, 3072], []]",
+    "self_cpu_ms_per_step": 1.1836358000000184,
+    "calls_per_step": 12.0
+   },
+   {
+    "op": "aten::native_layer_norm",
+    "shapes": "[[8, 1, 768], [], [768], [768], []]",
+    "self_cpu_ms_per_step": 0.5436094500000606,
+    "calls_per_step": 25.0
+   },
+   {
+    "op": "aten::add",
+    "shapes": "[[8, 1, 768], [8, 1, 768], []]",
+    "self_cpu_ms_per_step": 0.3711698500000083,
+    "calls_per_step": 24.0
+   },
+   {
+    "op": "aten::empty",
+    "shapes": "[[], [], [], [], [], []]",
+    "self_cpu_ms_per_step": 0.35552570000004147,
+    "calls_per_step": 164.0
+   },
+   {
+    "op": "aten::copy_",
+    "shapes": "[[8, 12, 1, 64], [8, 12, 1, 64], []]",
+    "self_cpu_ms_per_step": 0.3310709999999566,
+    "calls_per_step": 24.0
+   }
+  ]
+ },
+ {
+  "batch": 32,
+  "steps": 20,
+  "op_self_time_s": 2.131982846999991,
+  "ms_per_step": 106.59914234999954,
+  "top10": [
+   {
+    "op": "mkl::_mkl_linear",
+    "shapes": "[[32, 768], [60113121, 1], [50257, 768], [], []]",
+    "self_cpu_ms_per_step": 24.950320850000004,
+    "calls_per_step": 1.0
+   },
+   {
+    "op": "mkl::_mkl_linear",
+    "shapes": "[[32, 3072], [5259489, 1], [768, 3072], [768], []]",
+    "self_cpu_ms_per_step": 20.552146299999983,
+    "calls_per_step": 12.0
+   },
+   {
+    "op": "mkl::_mkl_linear",
+    "shapes": "[[32, 768], [5259489, 1], [3072, 768], [3072], []]",
+    "self_cpu_ms_per_step": 19.983697749999987,
+    "calls_per_step": 12.0
+   },
+   {
+    "op": "mkl::_mkl_linear",
+    "shapes": "[[32, 768], [4669665, 1], [2304, 768], [2304], []]",
+    "self_cpu_ms_per_step": 15.957028750000054,
+    "calls_per_step": 12.0
+   },
+   {
+    "op": "mkl::_mkl_linear",
+    "shapes": "[[32, 768], [2900193, 1], [768, 768], [768], []]",
+    "self_cpu_ms_per_step": 6.0196905499999955,
+    "calls_per_step": 12.0
+   },
+   {
+    "op": "aten::gelu",
+    "shapes": "[[32, 1, 3072], []]",
+    "self_cpu_ms_per_step": 3.383722449999997,
+    "calls_per_step": 12.0
+   },
+   {
+    "op": "aten::native_layer_norm",
+    "shapes": "[[32, 1, 768], [], [768], [768], []]",
+    "self_cpu_ms_per_step": 0.9310036999999779,
+    "calls_per_step": 25.0
+   },
+   {
+    "op": "aten::add",
+    "shapes": "[[32, 1, 768], [32, 1, 768], []]",
+    "self_cpu_ms_per_step": 0.7589990999998388,
+    "calls_per_step": 24.0
+   },
+   {
+    "op": "aten::_scaled_dot_product_flash_attention_for_cpu",
+    "shapes": "[[32, 12, 1, 64], [32, 12, 66, 64], [32, 12, 66, 64], [], [], [], []]",
+    "self_cpu_ms_per_step": 0.683082700000098,
+    "calls_per_step": 0.6
+   },
+   {
+    "op": "aten::copy_",
+    "shapes": "[[32, 12, 1, 64], [32, 12, 1, 64], []]",
+    "self_cpu_ms_per_step": 0.6771292499999367,
+    "calls_per_step": 24.0
+   }
+  ]
+ }
+]
