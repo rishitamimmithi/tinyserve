@@ -1,0 +1,60 @@
+{
+ "label": "before",
+ "threads": 6,
+ "prefill_s": 2.114991503971396,
+ "decode_s": 25.52877764304867,
+ "profiled_wall_s": 20.4824724229984,
+ "op_self_time_s": 9.544516783000022,
+ "top10": [
+  {
+   "op": "aten::addmm",
+   "self_cpu_s": 4.493822951000037,
+   "calls": 9984
+  },
+  {
+   "op": "aten::mm",
+   "self_cpu_s": 1.3885966309999918,
+   "calls": 208
+  },
+  {
+   "op": "aten::bmm",
+   "self_cpu_s": 0.2947865710000086,
+   "calls": 4992
+  },
+  {
+   "op": "aten::add",
+   "self_cpu_s": 0.23543151700016385,
+   "calls": 20592
+  },
+  {
+   "op": "aten::var",
+   "self_cpu_s": 0.20988412199993117,
+   "calls": 5200
+  },
+  {
+   "op": "aten::mul",
+   "self_cpu_s": 0.2027734679999724,
+   "calls": 15184
+  },
+  {
+   "op": "aten::copy_",
+   "self_cpu_s": 0.1981615279997805,
+   "calls": 45456
+  },
+  {
+   "op": "aten::view",
+   "self_cpu_s": 0.18532025899996807,
+   "calls": 35584
+  },
+  {
+   "op": "aten::tanh",
+   "self_cpu_s": 0.17855818500002374,
+   "calls": 2496
+  },
+  {
+   "op": "aten::div_",
+   "self_cpu_s": 0.13947290699998627,
+   "calls": 10208
+  }
+ ]
+}

@@ -1,0 +1,47 @@
+threads=6
+prefill_s=2.115 decode_s=25.529
+profiled wall 20.482s, sum of op self-time 9.545s
+
+-----------------------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                         Name    Self CPU %      Self CPU   CPU total %     CPU total  CPU time avg    # of Calls  
+-----------------------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                  aten::addmm        47.08%        4.494s        48.11%        4.591s     459.875us          9984  
+                     aten::mm        14.55%        1.389s        14.55%        1.389s       6.677ms           208  
+                    aten::bmm         3.09%     294.787ms         3.15%     300.729ms      60.242us          4992  
+                    aten::add         2.47%     235.432ms         3.24%     309.564ms      15.033us         20592  
+                    aten::var         2.20%     209.884ms         4.50%     429.186ms      82.536us          5200  
+                    aten::mul         2.12%     202.773ms         3.22%     307.589ms      20.257us         15184  
+                  aten::copy_         2.08%     198.162ms         2.08%     198.162ms       4.359us         45456  
+                   aten::view         1.94%     185.320ms         1.94%     185.320ms       5.208us         35584  
+                   aten::tanh         1.87%     178.558ms         1.87%     178.558ms      71.538us          2496  
+                   aten::div_         1.46%     139.473ms         2.93%     279.205ms      27.352us         10208  
+               aten::_to_copy         1.45%     138.402ms         3.29%     314.318ms      11.271us         27888  
+                    aten::sum         1.40%     133.432ms         1.66%     158.272ms      15.505us         10208  
+               aten::_softmax         1.27%     121.077ms         1.27%     121.077ms      48.508us          2496  
+             aten::as_strided         1.22%     116.003ms         1.22%     116.003ms       1.419us         81760  
+                   aten::mean         1.17%     111.711ms         5.75%     549.188ms      53.800us         10208  
+-----------------------------  ------------  ------------  ------------  ------------  ------------  ------------  
+Self CPU time total: 9.545s
+
+
+cProfile (tottime):
+         275129 function calls (228953 primitive calls) in 33.838 seconds
+
+   Ordered by: internal time
+   List reduced from 125 to 12 due to restriction <12>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+     9984   17.105    0.002   17.105    0.002 {built-in method torch.addmm}
+     2496    3.756    0.002   15.804    0.006 /home/purple/tinyserve/tinyserve/model/gpt2.py:65(forward)
+      208    2.055    0.010   33.681    0.162 /home/purple/tinyserve/tinyserve/model/gpt2.py:117(forward)
+     2496    1.641    0.001    1.641    0.001 {built-in method torch.tanh}
+     2496    1.342    0.001    1.342    0.001 {method 'softmax' of 'torch._C.TensorBase' objects}
+     5200    0.992    0.000    2.417    0.000 /home/purple/tinyserve/tinyserve/model/gpt2.py:33(forward)
+     2496    0.914    0.000    2.749    0.001 /home/purple/tinyserve/tinyserve/model/gpt2.py:39(gelu_new)
+     9984    0.660    0.000   18.387    0.002 /home/purple/tinyserve/tinyserve/model/gpt2.py:52(forward)
+     5200    0.644    0.000    0.644    0.000 {method 'mean' of 'torch._C.TensorBase' objects}
+     5200    0.574    0.000    0.574    0.000 {method 'var' of 'torch._C.TensorBase' objects}
+     2496    0.559    0.000    0.559    0.000 /home/purple/tinyserve/tinyserve/cache/contiguous.py:20(update)
+    17472    0.418    0.000    0.418    0.000 {method 'view' of 'torch._C.TensorBase' objects}
+
+

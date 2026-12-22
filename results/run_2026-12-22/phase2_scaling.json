@@ -1,0 +1,41 @@
+{
+ "threads": 2,
+ "rows": [
+  {
+   "context": 16,
+   "cached_step_ms": 25.367679976625368,
+   "cached_step_iqr_ms": 6.538783505675383,
+   "cached_n": 35,
+   "nocache_step_ms": 58.366012992337346,
+   "nocache_step_iqr_ms": 17.93108499259688,
+   "nocache_n": 7
+  },
+  {
+   "context": 128,
+   "cached_step_ms": 27.23868898465298,
+   "cached_step_iqr_ms": 7.947863996378146,
+   "cached_n": 35,
+   "nocache_step_ms": 273.5973509843461,
+   "nocache_step_iqr_ms": 79.21220248681493,
+   "nocache_n": 7
+  },
+  {
+   "context": 512,
+   "cached_step_ms": 33.202302001882344,
+   "cached_step_iqr_ms": 12.512751985923387,
+   "cached_n": 35,
+   "nocache_step_ms": 1025.0694239803124,
+   "nocache_step_iqr_ms": 102.30292350752279,
+   "nocache_n": 7
+  },
+  {
+   "context": 1000,
+   "cached_step_ms": 33.67397401598282,
+   "cached_step_iqr_ms": 9.77591700211633,
+   "cached_n": 35,
+   "nocache_step_ms": 2113.61088801641,
+   "nocache_step_iqr_ms": 113.20480500580743,
+   "nocache_n": 7
+  }
+ ]
+}

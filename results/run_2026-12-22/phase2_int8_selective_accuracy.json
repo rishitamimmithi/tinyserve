@@ -1,0 +1,12 @@
+{
+ "int8 linears, fp32 head": {
+  "greedy_identical_of_5": 0,
+  "teacher_forced_top1_agree": 0.730657410621643,
+  "max_abs_logit_diff": 376.2951965332031
+ },
+ "int8 3 linears (no mlp.c_proj)": {
+  "greedy_identical_of_5": 0,
+  "teacher_forced_top1_agree": 0.8603350996971131,
+  "max_abs_logit_diff": 387.0510559082031
+ }
+}

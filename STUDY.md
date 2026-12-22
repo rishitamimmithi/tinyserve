@@ -22,3 +22,36 @@
 5. *Why did bf16 get slower?* This CPU has no bf16 instructions, so PyTorch converts and falls back to slow paths. bf16 pays off only on hardware that supports it.
 
 **Practice exercise.** Change `Attention.forward` to drop the causal mask and print the logits for the last position of "The capital of France is". Why do they change, and why would that model be useless for generation?
+
+## Phase 2 — KV cache, benchmark harness, performance tuning
+
+**What was built (file by file)**
+- `tinyserve/cache/contiguous.py`: `ContiguousKVCache`, one preallocated buffer per request holding the keys and values of every layer. `update()` writes the new tokens' k/v into the next free slots and returns a view of everything stored so far.
+- `tinyserve/model/gpt2.py`: `forward` now takes a cache. With a cache you pass only the new tokens, and positions start at `cache.length`. `last_only` skips the 50k-wide output layer for positions you won't sample from. `FastPath` holds measured switches (fused layer norm/GELU, SDPA, skip decode mask); all off is the written-out reference path.
+- `tinyserve/engine/generate.py`: `generate_nocache` (baseline) and `generate_cached` (prefill once, then one token per step). Both return a timestamp per token.
+- `tinyserve/model/quant.py`: opt-in int8 variant (not used by the engine because it changes outputs).
+- `bench/workload.py`: seeded workloads with Poisson or all-at-once arrivals, saved as JSON.
+- `bench/runner.py`: replays a workload on a virtual clock for a one-at-a-time FCFS server.
+- `bench/metrics.py`: TTFT, TPOT, latency percentiles, throughput.
+- `bench/abtest.py`: the interleaved A/B harness used for every experiment.
+- `bench/exp_phase2.py`, `bench/profile_phase2.py`, `bench/microbench.py`, `bench/report_phase2.py`: experiments, profiling, machine limits and table generation.
+
+**Data flow.** Workload JSON -> runner takes requests in arrival order -> engine: prefill the prompt (fills the cache and gives the first token) -> decode loop: feed the last token, read all cached k/v, get the next token -> timestamps -> replay on the virtual clock -> metrics -> JSONL + summary JSON -> `report_phase2.py` -> RESULTS_LOG tables.
+
+**Functions to read first:** `Attention.forward` (how the cache plugs in and why the mask uses `tril(diagonal=total - t)`), `_generate_cached` (prefill vs decode), `bench/abtest.interleaved` (how to measure on a noisy machine).
+
+**Key concept 1: the KV cache.** Without it, writing word 100 means re-reading words 1-99 from scratch, like re-reading a whole book every time you write the next sentence. The keys and values of old tokens never change, so we keep them (the cache) and compute only the new token's. One step went from 2.1 s to 34 ms at 1000 tokens of context (`phase2_scaling.json`). The cost is memory: 12 layers x 2 (k and v) x 768 floats x 4 bytes = 72 KB per token for GPT-2 small.
+
+**Key concept 2: decode is memory-bound.** Making one token reads all ~500 MB of weights but does only ~0.25 GFLOP of work: 2 FLOPs for every 4 bytes read. Think of a chef who walks to a far-away pantry for every single ingredient: the walking (memory) dominates, not the cooking (maths). Our decode runs at ~28 ms/token, about 17 GB/s, which is near what this laptop's memory can deliver. Extra threads don't help (2, 4 and 6 threads tie; 8 is slower), and fusing small ops helped only ~25%. The big levers are fewer bytes per token (int8) or cooking for many customers per pantry trip (batching, the next phase).
+
+**Key concept 3: measuring on a noisy machine.** This laptop's speed changed 5x between two runs 2 minutes apart. If you test A for five minutes and then B, you measure the weather, not the code. So every request is run by all candidates back to back in random order, and we compare them in pairs. A copy of the baseline (A/A test) shows how big a "difference" pure noise makes.
+
+**Interview questions (with model answers)**
+1. *What does the KV cache store, and why is it correct to reuse it?* The keys and values of every past token at every layer. In a causal model a token's k and v depend only on that token and the tokens before it, so they never change once computed.
+2. *Prefill vs decode, what's the difference?* Prefill processes the whole prompt in one pass (many tokens per weight read, compute-bound). Decode makes one token per pass (one token per weight read, memory-bound). They want different optimisations, which is why later phases treat them separately.
+3. *Why didn't more threads make decode faster here?* Decode is limited by memory bandwidth, which 2 threads already use up (2, 4 and 6 threads tied; 8 was slower). Extra threads only add synchronisation, and on a hybrid CPU under WSL some threads land on slow efficiency cores, so every barrier waits for the slowest thread.
+4. *Why didn't you use int8 when it was 1.6x faster?* It changed the outputs: 0 of 5 greedy outputs matched, and only 73% of top-1 tokens agreed. The project's rule is that optimisations must not change results. The output head was the worst (0.4% agreement) because GPT-2 activations have a few huge outlier dimensions and dynamic quantisation uses one scale for the whole tensor (the LLM.int8() paper's finding).
+5. *How do you know a 9% speed-up is real?* Paired, interleaved runs; median and IQR; an A/A control for the noise level; and a rule decided in advance: keep only if the 25th percentile of paired speed-ups is above 1.
+6. *Why is TTFT at 0.5 req/s so different from all-at-once?* All-at-once, the later requests wait in a queue behind earlier ones, and that waiting counts in TTFT. At 0.5 req/s the cached server finishes each request (~0.8 s) before the next one arrives, so TTFT is mostly just the prefill time (0.13-0.46 s depending on the run).
+
+**Practice exercise.** In `bench/exp_phase2.py`, add a candidate with 3 threads to the `threads` experiment, run it, and read `faster on` and `q1` in the summary. Compare it with the A/A row: is 3 better than 2, or is the difference inside the noise? (The first thread run without an A/A row said 2 threads was 16% faster; the re-run with one showed a tie. Why does that matter?)

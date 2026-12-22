@@ -1,0 +1,6 @@
+{
+ "greedy_identical_of_5": 0,
+ "teacher_forced_top1_agree": 0.03423167802393436,
+ "max_abs_logit_diff": 387.9382019042969,
+ "fp32_state_dict_MB": 474.7001953125
+}

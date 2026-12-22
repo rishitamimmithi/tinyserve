@@ -1,0 +1,47 @@
+threads=2
+prefill_s=0.810 decode_s=5.850
+profiled wall 11.083s, sum of op self-time 6.245s
+
+-----------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                                 Name    Self CPU %      Self CPU   CPU total %     CPU total  CPU time avg    # of Calls  
+-----------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                          aten::addmm        62.79%        3.922s        64.31%        4.017s     402.305us          9984  
+                                             aten::mm        23.14%        1.445s        23.14%        1.445s       6.949ms           208  
+    aten::_scaled_dot_product_flash_attention_for_cpu         2.25%     140.589ms         3.11%     194.004ms      77.726us          2496  
+                                           aten::gelu         1.85%     115.235ms         1.85%     115.235ms      46.168us          2496  
+                                          aten::copy_         1.06%      66.435ms         1.06%      66.435ms       4.436us         14976  
+                                            aten::add         0.90%      56.311ms         0.90%      56.311ms      10.829us          5200  
+                              aten::native_layer_norm         0.86%      53.493ms         1.29%      80.784ms      15.535us          5200  
+                                         aten::expand         0.77%      47.851ms         0.94%      58.683ms       5.822us         10080  
+                                     aten::as_strided         0.74%      45.915ms         0.74%      45.915ms       0.618us         74352  
+                                          aten::empty         0.57%      35.422ms         0.57%      35.422ms       1.468us         24128  
+                                           aten::view         0.51%      31.853ms         0.51%      31.853ms       0.772us         41280  
+                                         aten::argmax         0.48%      30.272ms         0.50%      31.060ms     149.325us           208  
+                                         aten::select         0.48%      29.935ms         0.67%      41.701ms       1.966us         21216  
+                                      aten::transpose         0.43%      26.671ms         0.61%      37.996ms       1.522us         24960  
+                   aten::scaled_dot_product_attention         0.43%      26.544ms         3.58%     223.566ms      89.570us          2496  
+-----------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  
+Self CPU time total: 6.245s
+
+
+cProfile (tottime):
+         263286 function calls (217110 primitive calls) in 6.672 seconds
+
+   Ordered by: internal time
+   List reduced from 128 to 12 due to restriction <12>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+     9984    3.777    0.000    3.777    0.000 {built-in method torch.addmm}
+      208    1.365    0.007    6.601    0.032 /home/purple/tinyserve/tinyserve/model/gpt2.py:140(forward)
+     2496    0.189    0.000    0.189    0.000 {built-in method torch._C._nn.scaled_dot_product_attention}
+     9984    0.142    0.000    4.001    0.000 /home/purple/tinyserve/tinyserve/model/gpt2.py:71(forward)
+     2496    0.126    0.000    0.126    0.000 /home/purple/tinyserve/tinyserve/cache/contiguous.py:21(update)
+     2496    0.110    0.000    0.110    0.000 {built-in method torch._C._nn.gelu}
+     5200    0.110    0.000    0.110    0.000 {built-in method torch.layer_norm}
+     2496    0.106    0.000    5.172    0.002 /home/purple/tinyserve/tinyserve/model/gpt2.py:124(forward)
+23296/208    0.102    0.000    6.606    0.032 /home/purple/tinyserve/.venv/lib/python3.11/site-packages/torch/nn/modules/module.py:1792(_call_impl)
+     2496    0.068    0.000    2.024    0.001 /home/purple/tinyserve/tinyserve/model/gpt2.py:82(forward)
+    52000    0.058    0.000    0.058    0.000 /home/purple/tinyserve/.venv/lib/python3.11/site-packages/torch/nn/modules/module.py:1964(__getattr__)
+    17472    0.057    0.000    0.057    0.000 {method 'view' of 'torch._C.TensorBase' objects}
+
+

@@ -1,0 +1,44 @@
+[
+ {
+  "threads": 1,
+  "read_GBps": 13.56,
+  "copy_GBps": 9.03,
+  "gemm_GFLOPs": 21.45,
+  "gemv_768x3072_us": 721.59
+ },
+ {
+  "threads": 2,
+  "read_GBps": 12.48,
+  "copy_GBps": 6.03,
+  "gemm_GFLOPs": 30.1,
+  "gemv_768x3072_us": 1130.16
+ },
+ {
+  "threads": 4,
+  "read_GBps": 15.7,
+  "copy_GBps": 10.91,
+  "gemm_GFLOPs": 36.09,
+  "gemv_768x3072_us": 826.3
+ },
+ {
+  "threads": 6,
+  "read_GBps": 13.26,
+  "copy_GBps": 8.55,
+  "gemm_GFLOPs": 67.28,
+  "gemv_768x3072_us": 474.47
+ },
+ {
+  "threads": 8,
+  "read_GBps": 17.68,
+  "copy_GBps": 12.49,
+  "gemm_GFLOPs": 105.87,
+  "gemv_768x3072_us": 424.4
+ },
+ {
+  "threads": 12,
+  "read_GBps": 21.75,
+  "copy_GBps": 14.62,
+  "gemm_GFLOPs": 72.55,
+  "gemv_768x3072_us": 8613.85
+ }
+]
