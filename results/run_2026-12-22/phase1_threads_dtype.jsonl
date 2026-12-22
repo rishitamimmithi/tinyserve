@@ -1,0 +1,7 @@
+{"dtype": "torch.float32", "threads": 1, "median_ms": 296.9296250084881, "iqr_ms": 34.22692799358629, "runs": 9, "greedy_match_of_5": 5, "note": null}
+{"dtype": "torch.float32", "threads": 2, "median_ms": 217.5586369994562, "iqr_ms": 67.430291994242, "runs": 9, "greedy_match_of_5": 5, "note": null}
+{"dtype": "torch.float32", "threads": 4, "median_ms": 351.66074900189415, "iqr_ms": 69.24904399784282, "runs": 9, "greedy_match_of_5": 5, "note": null}
+{"dtype": "torch.float32", "threads": 6, "median_ms": 310.6274599849712, "iqr_ms": 72.14721699710935, "runs": 9, "greedy_match_of_5": 5, "note": null}
+{"dtype": "torch.float32", "threads": 8, "median_ms": 308.2413290103432, "iqr_ms": 79.23095495789312, "runs": 9, "greedy_match_of_5": 5, "note": null}
+{"dtype": "torch.float32", "threads": 12, "median_ms": 440.44486299389973, "iqr_ms": 955.1286539935973, "runs": 9, "greedy_match_of_5": 5, "note": null}
+{"dtype": "torch.bfloat16", "threads": 6, "median_ms": 10738.673359999666, "iqr_ms": 446.9700479967287, "runs": 3, "greedy_match_of_5": null, "note": "only 3 runs: 28x slower, greedy check skipped"}
